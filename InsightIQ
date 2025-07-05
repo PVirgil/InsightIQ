@@ -1,0 +1,109 @@
+// InsightIQ — AI-Powered Enterprise Data Lake & Predictive Decision Platform
+
+// pages/index.tsx
+import React from "react";
+import { NextPage } from "next";
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+
+const HomePage: NextPage = () => (
+  <div className="min-h-screen bg-gradient-to-br from-slate-900 to-indigo-700 p-8 grid place-items-center">
+    <motion.div
+      className="text-center max-w-4xl bg-white rounded-2xl shadow-2xl p-14"
+      initial={{ opacity: 0, scale: 0.8 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.8 }}
+    >
+      <h1 className="text-6xl font-extrabold mb-6 text-indigo-700">InsightIQ</h1>
+      <p className="text-lg text-gray-700 mb-8">
+        A platform for enterprises to ingest massive datasets, run AI predictions, and drive strategic decisions with real-time insights.
+      </p>
+      <Button className="px-10 py-4 text-lg rounded-xl shadow hover:shadow-lg transition">
+        Launch Platform
+      </Button>
+    </motion.div>
+  </div>
+);
+export default HomePage;
+
+// lib/prisma.ts
+import { PrismaClient } from '@prisma/client';
+const prisma = new PrismaClient();
+export default prisma;
+
+// prisma/schema.prisma
+model User {
+  id        Int        @id @default(autoincrement())
+  email     String     @unique
+  name      String?
+  datalakes DataLake[]
+  insights  Insight[]
+}
+model DataLake {
+  id        Int      @id @default(autoincrement())
+  name      String
+  datasets  Json
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+}
+model Insight {
+  id        Int      @id @default(autoincrement())
+  summary   String
+  predictions Json
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+// pages/api/datalake.ts
+import prisma from '../../lib/prisma';
+export default async (req, res) => {
+  const { name, datasets, userId } = req.body;
+  const datalake = await prisma.datalake.create({ data: { name, datasets, userId } });
+  res.json(datalake);
+};
+
+// pages/api/insight.ts
+import prisma from '../../lib/prisma';
+export default async (req, res) => {
+  const { summary, predictions, userId } = req.body;
+  const insight = await prisma.insight.create({ data: { summary, predictions, userId } });
+  res.json(insight);
+};
+
+// pages/api/ai/predict.ts
+export default async (req, res) => {
+  const { datasets } = req.body;
+  const predictions = datasets.map(d => ({ dataset: d.name, forecast: (Math.random() * 100).toFixed(2) + "%" }));
+  res.json({ predictions });
+};
+
+// pages/api/auth/[...nextauth].ts
+import NextAuth from 'next-auth';
+import Providers from 'next-auth/providers';
+export default NextAuth({
+  providers: [
+    Providers.Google({
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    }),
+  ],
+});
+
+// utils/stripe.ts
+import Stripe from 'stripe';
+export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: '2022-11-15',
+});
+
+// pages/api/payment.ts
+import { stripe } from '../../utils/stripe';
+export default async (req, res) => {
+  const session = await stripe.checkout.sessions.create({
+    payment_method_types: ['card'],
+    line_items: req.body.items,
+    mode: 'payment',
+    success_url: `${req.headers.origin}/success`,
+    cancel_url: `${req.headers.origin}/cancel`,
+  });
+  res.json({ id: session.id });
+};
