@@ -37,9 +37,9 @@ export default function Dashboard() {
 
         <textarea
           className="w-full border p-3 rounded mb-3 h-40"
-          placeholder="Paste JSON datasets here — e.g. [{\"name\":\"A\",\"value\":10}]"
-          value={datasets}
-          onChange={(e) => setDatasets(e.target.value)}
+          placeholder='Paste JSON datasets here — e.g. [{"name":"A","value":10}]'
+         value={datasets}
+         onChange={(e) => setDatasets(e.target.value)}
         />
 
         <Button onClick={runPrediction}>Run Prediction</Button>
